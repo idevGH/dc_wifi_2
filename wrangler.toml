@@ -1,0 +1,8 @@
+name = "dc-wifi-2"
+main = "public/src/index.js"
+compatibility_date = "2026-12-28"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
