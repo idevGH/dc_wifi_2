@@ -5,6 +5,7 @@ import { onRequestPost as adminLogin } from "../../functions/api/admin/login.js"
 import { onRequestGet as adminVouchers } from "../../functions/api/admin/vouchers.js";
 import { onRequestGet as adminClient } from "../../functions/api/admin/client.js";
 import { onRequestPost as adminConfirm } from "../../functions/api/admin/confirm.js";
+import { onRequestPost as adminImportVouchers } from "../../functions/api/admin/import-vouchers.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -43,6 +44,11 @@ export default {
 
     if (url.pathname === "/api/admin/confirm") {
       if (request.method === "POST") return adminConfirm(context);
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+
+    if (url.pathname === "/api/admin/import-vouchers") {
+      if (request.method === "POST") return adminImportVouchers(context);
       return new Response("Method Not Allowed", { status: 405 });
     }
 

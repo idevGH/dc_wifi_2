@@ -10,6 +10,8 @@
 
     <!-- Paystack Inline Payment UI -->
     <script src="https://js.paystack.co/v1/inline.js"></script>
+    <!-- SheetJS for local .xlsx / .xls / .csv code preview -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
       :root {
         --bg: #0b1120;
@@ -377,7 +379,8 @@
         margin-bottom: 6px;
       }
 
-      input {
+      input,
+      select {
         width: 100%;
         padding: 12px;
         border-radius: 10px;
@@ -388,7 +391,8 @@
         outline: none;
       }
 
-      input:focus {
+      input:focus,
+      select:focus {
         border-color: var(--accent);
       }
 
@@ -505,12 +509,32 @@
         display: flex;
         gap: 8px;
         margin-bottom: 14px;
+        flex-wrap: wrap;
       }
 
       .search-row button {
         width: auto;
         white-space: nowrap;
         padding: 0 18px;
+        min-height: 44px;
+      }
+
+      .import-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .import-preview {
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #e0f2fe;
+        font-size: 0.84rem;
+        display: none;
       }
 
       .admin-output {
@@ -521,6 +545,7 @@
         font-size: 0.86rem;
         max-height: 280px;
         overflow-y: auto;
+        line-height: 1.5;
       }
 
       table {
@@ -566,7 +591,6 @@
   <body>
     <!-- First-Time Loading Overlay -->
     <div id="pageLoader">
-      <!-- LOGO PLACEHOLDER (Loader): hidden automatically if /logo.png isn't added yet -->
       <img
         src="/logo.png"
         alt="D.C WIFI Logo"
@@ -581,7 +605,6 @@
     <!-- Top Navbar -->
     <header class="navbar">
       <div class="brand">
-        <!-- LOGO PLACEHOLDER (Navbar): place your image at public/logo.png -->
         <img
           src="/logo.png"
           alt="D.C WIFI Logo"
@@ -677,8 +700,8 @@
         <div id="adminLoginView">
           <h3>Admin Login</h3>
           <p class="modal-sub">
-            Sign in to check available vouchers, lookup clients, and confirm
-            transactions.
+            Sign in to check available vouchers, lookup clients, confirm
+            transactions, and import voucher spreadsheets.
           </p>
           <form id="adminLoginForm">
             <div class="form-group">
@@ -705,7 +728,8 @@
         <div id="adminDashboardView" style="display: none;">
           <h3>D.C WIFI Admin Panel</h3>
           <p class="modal-sub">
-            Manage vouchers, inspect client issues, and verify transactions.
+            Manage vouchers, inspect client issues, verify transactions, and
+            import Excel/CSV voucher batches.
           </p>
 
           <div class="admin-stats">
@@ -726,6 +750,9 @@
           <div class="admin-tabs">
             <button type="button" class="admin-tab active" data-tab="vouchers">
               Available Vouchers
+            </button>
+            <button type="button" class="admin-tab" data-tab="import">
+              Import Vouchers
             </button>
             <button type="button" class="admin-tab" data-tab="client">
               Check Client / Issue
@@ -753,6 +780,49 @@
             <div class="admin-output" id="vouchersOutput">
               Click "Refresh Inventory" to load voucher counts from
               <code>/api/admin/vouchers</code>.
+            </div>
+          </div>
+
+          <!-- Tab: Import Vouchers (Excel / CSV) -->
+          <div id="tab-import" class="admin-tab-pane" style="display: none;">
+            <div class="import-grid">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="importPlanSelect">Payment Plan</label>
+                <select id="importPlanSelect"></select>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="importFileInput">Voucher File (.xlsx, .xls, .csv)</label>
+                <input
+                  id="importFileInput"
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="importBatchInput">Batch Label (optional)</label>
+                <input
+                  id="importBatchInput"
+                  type="text"
+                  placeholder="e.g. Dec-2026-Batch-1"
+                />
+              </div>
+            </div>
+
+            <div class="import-preview" id="importPreviewBox"></div>
+
+            <div class="search-row">
+              <button type="button" class="btn" id="importVouchersBtn">
+                Upload &amp; Save Vouchers
+              </button>
+            </div>
+
+            <div class="admin-output" id="importOutput">
+              Choose a plan and spreadsheet to save codes into MongoDB with
+              <code>planId</code>, <code>planName</code>,
+              <code>planHours</code>, <code>devices</code>, and
+              <code>status: "available"</code>.
             </div>
           </div>
 
@@ -853,6 +923,13 @@
           features: ["2 Devices allowed", "Valid for 30 Days", "Priority support"],
         },
       ];
+
+      // Populate Import Plan dropdown from PLANS so prices/ids stay in sync
+      const importPlanSelect = document.getElementById("importPlanSelect");
+      importPlanSelect.innerHTML = PLANS.map(
+        (p) =>
+          `<option value="${p.id}">${p.title} (${p.devices} Device${p.devices > 1 ? "s" : ""} — GHS ${p.amount})</option>`
+      ).join("");
 
       // 1. First-time loading screen
       const pageLoader = document.getElementById("pageLoader");
@@ -1045,7 +1122,6 @@
       const adminLoginError = document.getElementById("adminLoginError");
       const adminLogoutBtn = document.getElementById("adminLogoutBtn");
 
-      // Close modals on backdrop click or Escape key
       [checkoutModal, adminModal].forEach((modal) => {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) modal.classList.remove("open");
@@ -1074,6 +1150,7 @@
       openAdminBtn.addEventListener("click", () => {
         showAdminState();
         adminModal.classList.add("open");
+        if (adminToken) loadAdminVouchers();
       });
 
       closeAdminBtn.addEventListener("click", () => {
@@ -1179,6 +1256,110 @@
       document
         .getElementById("refreshVouchersBtn")
         .addEventListener("click", loadAdminVouchers);
+
+      // Import Vouchers (Excel / CSV)
+      const importFileInput = document.getElementById("importFileInput");
+      const importBatchInput = document.getElementById("importBatchInput");
+      const importPreviewBox = document.getElementById("importPreviewBox");
+      const importVouchersBtn = document.getElementById("importVouchersBtn");
+      const importOutput = document.getElementById("importOutput");
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || "");
+            const idx = result.indexOf(",");
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("Could not read spreadsheet file."));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function extractCodesFromBuffer(arrayBuffer) {
+        if (!window.XLSX) return null;
+        const wb = window.XLSX.read(arrayBuffer, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        const codes = new Set();
+        for (const row of rows) {
+          for (const cell of row) {
+            const val = String(cell ?? "").trim();
+            if (!val) continue;
+            if (/^(code|voucher|voucher_?code|pin|token)$/i.test(val)) continue;
+            codes.add(val);
+          }
+        }
+        return Array.from(codes);
+      }
+
+      importFileInput.addEventListener("change", async () => {
+        const file = importFileInput.files?.[0];
+        if (!file) {
+          importPreviewBox.style.display = "none";
+          return;
+        }
+        if (!importBatchInput.value.trim()) {
+          importBatchInput.value = file.name;
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const codes = extractCodesFromBuffer(buf);
+          importPreviewBox.textContent = codes
+            ? `File: ${file.name} · Detected ~${codes.length} unique code(s)` +
+              (codes.length ? ` · Sample: ${codes.slice(0, 4).join(", ")}` : "")
+            : `Selected: ${file.name}`;
+          importPreviewBox.style.display = "block";
+        } catch {
+          importPreviewBox.textContent = `Selected: ${file.name}`;
+          importPreviewBox.style.display = "block";
+        }
+      });
+
+      importVouchersBtn.addEventListener("click", async () => {
+        const planId = importPlanSelect.value;
+        const plan = PLANS.find((p) => p.id === planId) || PLANS[0];
+        const file = importFileInput.files?.[0];
+
+        if (!file) {
+          importOutput.textContent = "Error: Please select an .xlsx, .xls, or .csv file first.";
+          return;
+        }
+
+        importVouchersBtn.disabled = true;
+        importOutput.textContent = "Uploading and saving vouchers...";
+
+        try {
+          const fileBase64 = await fileToBase64(file);
+          const batchLabel = importBatchInput.value.trim() || file.name;
+
+          const data = await adminFetch("/api/admin/import-vouchers", {
+            method: "POST",
+            body: JSON.stringify({
+              planId: plan.id,
+              planName: plan.title,
+              planHours: plan.planHours,
+              devices: plan.devices,
+              amount: plan.amount,
+              batchLabel,
+              fileBase64,
+            }),
+          });
+
+          importOutput.innerHTML =
+            `<strong>Import Complete:</strong> Saved <strong>${data.inserted ?? 0}</strong> new voucher(s) for <strong>${plan.title}</strong>.<br/>` +
+            `Parsed: ${data.totalParsed ?? 0} · Duplicates skipped: ${data.skippedDuplicates ?? 0}`;
+
+          importFileInput.value = "";
+          importPreviewBox.style.display = "none";
+          await loadAdminVouchers();
+        } catch (err) {
+          importOutput.textContent = `Error: ${err.message}`;
+        } finally {
+          importVouchersBtn.disabled = false;
+        }
+      });
 
       document
         .getElementById("clientSearchBtn")
