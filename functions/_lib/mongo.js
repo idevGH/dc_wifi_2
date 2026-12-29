@@ -12,12 +12,24 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-function normalizePhone(raw = "") {
+function escapeRegex(value = "") {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function buildPhoneVariants(raw = "") {
   const digits = String(raw).replace(/\D/g, "");
-  if (digits.startsWith("233") && digits.length === 12) {
-    return "0" + digits.slice(3);
+  const variants = new Set();
+  if (digits.length >= 9) {
+    variants.add(digits);
+    if (digits.startsWith("233") && digits.length === 12) {
+      variants.add("0" + digits.slice(3));
+      variants.add(digits.slice(3));
+    } else if (digits.startsWith("0") && digits.length === 10) {
+      variants.add("233" + digits.slice(1));
+      variants.add(digits.slice(1));
+    }
   }
-  return digits;
+  return Array.from(variants);
 }
 
 async function queryMongoCollection(
@@ -26,7 +38,6 @@ async function queryMongoCollection(
 ) {
   const dbName = env.MONGODB_DB || "dcwifi";
 
-  // Option A: MongoDB Atlas Data API
   if (
     env.MONGODB_DATA_API_URL &&
     env.MONGODB_DATA_API_KEY &&
@@ -48,7 +59,14 @@ async function queryMongoCollection(
       }),
     });
 
-    const data = await res.json();
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error(`MongoDB Data API returned non-JSON (${res.status})`);
+    }
+
     if (!res.ok) {
       throw new Error(data.error || `MongoDB Data API error (${res.status})`);
     }
@@ -73,26 +91,23 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
-    const normalizedPhone = normalizePhone(q);
-    const filter =
-      normalizedPhone.length >= 9
-        ? {
-            $or: [
-              { phone: { $regex: normalizedPhone, $options: "i" } },
-              { name: { $regex: q, $options: "i" } },
-              { reference: { $regex: q, $options: "i" } },
-            ],
-          }
-        : {
-            $or: [
-              { name: { $regex: q, $options: "i" } },
-              { reference: { $regex: q, $options: "i" } },
-            ],
-          };
+    const safeQ = escapeRegex(q);
+    const phoneVariants = buildPhoneVariants(q);
+
+    const orConditions = [
+      { name: { $regex: safeQ, $options: "i" } },
+      { reference: { $regex: safeQ, $options: "i" } },
+    ];
+
+    for (const variant of phoneVariants) {
+      orConditions.push({
+        phone: { $regex: escapeRegex(variant), $options: "i" },
+      });
+    }
 
     const docs = await queryMongoCollection(env, {
       collection: "transactions",
-      filter,
+      filter: { $or: orConditions },
       sort: { createdAt: -1 },
       limit: 20,
     });
