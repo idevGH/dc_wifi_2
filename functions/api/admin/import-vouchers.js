@@ -7,11 +7,12 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const body = await request.json();
-    const planId = String(body?.planId || "").trim();
+    const planID = String(body?.planID || body?.planId || "").trim();
+    const planId = planID;
     const fileBase64 = String(body?.fileBase64 || "").trim();
     const batchLabel = body?.batchLabel ? String(body.batchLabel).trim() : null;
 
-    if (!planId) {
+    if (!planID) {
       return jsonResponse({ error: "planId is required." }, 400);
     }
 
@@ -19,17 +20,45 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ error: "fileBase64 or codes is required." }, 400);
     }
 
+    const normalizedCodes = Array.isArray(body?.codes)
+      ? body.codes.map((item) => {
+          if (typeof item === "string") {
+            return {
+              code: item.trim().toUpperCase(),
+              planID,
+              planId,
+              sold: false,
+              status: "available",
+            };
+          }
+          return {
+            ...item,
+            code: String(item?.code || "")
+              .trim()
+              .toUpperCase(),
+            planID,
+            planId,
+            sold: false,
+            status: "available",
+          };
+        })
+      : undefined;
+
     const data = await callBackend(env, "import-vouchers", {
+      planID,
       planId,
       planName: body?.planName,
       planHours: body?.planHours,
       devices: body?.devices,
       amount: body?.amount,
+      routerProfile: body?.routerProfile || null,
       batchLabel,
-      sold: Boolean(body?.sold) || false,
+      sold: false,
+      status: "available",
       fileBase64: fileBase64 || undefined,
-      codes: Array.isArray(body?.codes) ? body.codes : undefined,
+      codes: normalizedCodes,
       dbName: env.MONGODB_DB || "dcwifi",
+      collectionName: env.MONGODB_COLLECTION || "vouchers",
     });
 
     const statusCode =

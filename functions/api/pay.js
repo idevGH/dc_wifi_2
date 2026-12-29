@@ -1,5 +1,14 @@
 import { MongoClient } from "mongodb";
 
+const PLAN_CATALOG = {
+  "1h-1d": { planHours: 1, devices: 1, amountGhs: 2 },
+  "1h-2d": { planHours: 1, devices: 2, amountGhs: 3 },
+  "24h-1d": { planHours: 24, devices: 1, amountGhs: 8 },
+  "24h-2d": { planHours: 24, devices: 2, amountGhs: 15 },
+  "720h-1d": { planHours: 720, devices: 1, amountGhs: 120 },
+  "720h-2d": { planHours: 720, devices: 2, amountGhs: 200 },
+};
+
 function randomHex(byteLength = 3) {
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
@@ -16,22 +25,53 @@ function jsonResponse(data, status = 200) {
 export async function onRequestPost({ request, env }) {
   let client;
   try {
-    const { name, phone, amount, planHours, planId } = await request.json();
-    if (!name || !phone || !amount || !planHours) {
+    const {
+      name,
+      phone,
+      amount,
+      amountGhs,
+      planHours,
+      planId,
+      planID,
+      planName,
+      devices,
+      routerProfile,
+    } = await request.json();
+
+    const resolvedPlanId = String(planID || planId || "").trim();
+    const catalogPlan = resolvedPlanId ? PLAN_CATALOG[resolvedPlanId] : null;
+    const resolvedHours = Number(planHours ?? catalogPlan?.planHours);
+    const resolvedDevices = Number(devices ?? catalogPlan?.devices ?? 1);
+    const resolvedAmountGhs = Number(
+      catalogPlan?.amountGhs ?? amountGhs ?? amount,
+    );
+
+    if (!name || !phone || !resolvedAmountGhs || !resolvedHours) {
       return jsonResponse({ error: "Missing required fields" }, 400);
     }
 
+    const amountPesewas = Math.round(resolvedAmountGhs * 100);
     const reference = `DCWIFI_${Date.now()}_${randomHex(3)}`;
+    const collectionName = env.MONGODB_COLLECTION || "vouchers";
 
     client = new MongoClient(env.MONGODB_URI);
     await client.connect();
     const db = client.db(env.MONGODB_DB || "dcwifi");
 
     // 1. Check if an unused voucher exists for this plan before charging
-    const available = await db.collection("vouchers").findOne({
-      planId: Number(planHours),
+    const voucherQuery = {
       sold: false,
-    });
+      $and: [
+        { $or: [{ status: "available" }, { status: { $exists: false } }] },
+        resolvedPlanId
+          ? {
+              $or: [{ planID: resolvedPlanId }, { planId: resolvedPlanId }],
+            }
+          : { planHours: resolvedHours },
+      ],
+    };
+
+    const available = await db.collection(collectionName).findOne(voucherQuery);
     if (!available) {
       return jsonResponse(
         { error: "Out of vouchers for this plan. Please try another plan." },
@@ -47,9 +87,15 @@ export async function onRequestPost({ request, env }) {
       name: name.trim(),
       phone: phone.trim(),
       provider: "paystack_ui",
-      amount: Number(amount),
+      amountGhs: resolvedAmountGhs,
+      amountPesewas,
       currency: "GHS",
-      planHours: Number(planHours),
+      planID: resolvedPlanId || available.planID || available.planId || null,
+      planId: resolvedPlanId || available.planId || available.planID || null,
+      planName: planName ? String(planName).trim() : null,
+      planHours: resolvedHours,
+      devices: resolvedDevices,
+      routerProfile: routerProfile || available.routerProfile || null,
       status: "pending",
       voucherCode: null,
       gateway: "paystack",
@@ -67,14 +113,17 @@ export async function onRequestPost({ request, env }) {
         },
         body: JSON.stringify({
           email,
-          amount: Number(amount), // in pesewas (e.g. 200 = GHS 2.00)
+          amount: amountPesewas,
           currency: "GHS",
           reference,
           channels: ["mobile_money"],
           metadata: {
             customer_name: name.trim(),
             customer_phone: phone.trim(),
-            plan_hours: Number(planHours),
+            plan_id:
+              resolvedPlanId || available.planId || available.planID || null,
+            plan_hours: resolvedHours,
+            devices: resolvedDevices,
           },
         }),
       },
@@ -91,7 +140,10 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({
       reference,
       email,
-      amount: Number(amount),
+      amount: amountPesewas,
+      amountPesewas,
+      amountGhs: resolvedAmountGhs,
+      currency: "GHS",
       accessCode: data.data.access_code,
       authorizationUrl: data.data.authorization_url,
     });

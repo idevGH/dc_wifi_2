@@ -254,6 +254,11 @@
         margin-bottom: 16px;
       }
 
+      .plan-devices code {
+        color: var(--accent);
+        font-size: 0.8rem;
+      }
+
       .plan-price {
         font-size: 2rem;
         font-weight: 800;
@@ -839,7 +844,7 @@
 
             <div class="admin-output" id="importOutput">
               Choose a plan and spreadsheet to save codes into MongoDB with
-              <code>planId</code>, <code>planName</code>,
+              <code>planID</code>, <code>planId</code>, <code>planName</code>,
               <code>planHours</code>, <code>devices</code>, and
               <code>status: "available"</code>.
             </div>
@@ -891,10 +896,15 @@
       const PLANS = [
         {
           id: "1h-1d",
+          planID: "1h-1d",
           title: "1 Hour",
           devices: 1,
           planHours: 1,
           amount: 2,
+          priceGhs: 2,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "1h-1d-hotspot",
           badge: "Quick",
           features: [
             "1 Device allowed",
@@ -904,10 +914,15 @@
         },
         {
           id: "1h-2d",
+          planID: "1h-2d",
           title: "1 Hour Duo",
           devices: 2,
           planHours: 1,
           amount: 3,
+          priceGhs: 3,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "1h-2d-hotspot",
           features: [
             "2 Devices allowed",
             "Valid for 1 Hour",
@@ -916,10 +931,15 @@
         },
         {
           id: "24h-1d",
+          planID: "24h-1d",
           title: "1 Day (24 Hours)",
           devices: 1,
           planHours: 24,
           amount: 8,
+          priceGhs: 8,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "24h-1d-hotspot",
           badge: "Popular",
           popular: true,
           features: [
@@ -930,10 +950,15 @@
         },
         {
           id: "24h-2d",
+          planID: "24h-2d",
           title: "1 Day Duo",
           devices: 2,
           planHours: 24,
           amount: 15,
+          priceGhs: 15,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "24h-2d-hotspot",
           features: [
             "2 Devices allowed",
             "Valid for 24 Hours",
@@ -942,10 +967,15 @@
         },
         {
           id: "720h-1d",
+          planID: "720h-1d",
           title: "1 Month (30 Days)",
           devices: 1,
           planHours: 720,
           amount: 120,
+          priceGhs: 120,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "720h-1d-hotspot",
           badge: "Best Value",
           features: [
             "1 Device allowed",
@@ -955,10 +985,15 @@
         },
         {
           id: "720h-2d",
+          planID: "720h-2d",
           title: "1 Month Duo",
           devices: 2,
           planHours: 720,
           amount: 200,
+          priceGhs: 200,
+          currency: "GHS",
+          channel: "mobile_money",
+          routerProfile: "720h-2d-hotspot",
           features: [
             "2 Devices allowed",
             "Valid for 30 Days",
@@ -967,12 +1002,30 @@
         },
       ];
 
-      // Populate Import Plan dropdown from PLANS so prices/ids stay in sync
+      function escapeHtml(value) {
+        return String(value ?? "").replace(
+          /[&<>"']/g,
+          (ch) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[ch],
+        );
+      }
+
+      function getPlanID(plan) {
+        return String(plan?.planID || plan?.id || "").trim();
+      }
+
+      // Populate Import Plan dropdown from PLANS so prices/planIDs stay in sync
       const importPlanSelect = document.getElementById("importPlanSelect");
-      importPlanSelect.innerHTML = PLANS.map(
-        (p) =>
-          `<option value="${p.id}">${p.title} (${p.devices} Device${p.devices > 1 ? "s" : ""} — GHS ${p.amount})</option>`,
-      ).join("");
+      importPlanSelect.innerHTML = PLANS.map((p) => {
+        const planID = getPlanID(p);
+        return `<option value="${escapeHtml(planID)}">${escapeHtml(p.title)} (${p.devices} Device${p.devices > 1 ? "s" : ""} · ${escapeHtml(planID)} — GHS ${p.amount})</option>`;
+      }).join("");
 
       // 1. First-time loading screen
       const pageLoader = document.getElementById("pageLoader");
@@ -989,24 +1042,30 @@
 
       // 2. Render Plan Cards
       const plansGrid = document.getElementById("plansGrid");
-      plansGrid.innerHTML = PLANS.map(
-        (p) => `
+      plansGrid.innerHTML = PLANS.map((p) => {
+        const planID = getPlanID(p);
+        return `
         <article class="plan-card ${p.popular ? "popular" : ""}">
-          ${p.badge ? `<span class="badge">${p.badge}</span>` : ""}
+          ${p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : ""}
           <div>
-            <div class="plan-title">${p.title}</div>
-            <div class="plan-devices">${p.devices} Device${p.devices > 1 ? "s" : ""}</div>
+            <div class="plan-title">${escapeHtml(p.title)}</div>
+            <div class="plan-devices">${p.devices} Device${p.devices > 1 ? "s" : ""} · <code>${escapeHtml(planID)}</code></div>
             <div class="plan-price">GHS ${p.amount.toFixed(2)}</div>
             <ul class="plan-features">
-              ${p.features.map((f) => `<li>${f}</li>`).join("")}
+              ${p.features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
             </ul>
           </div>
-          <button type="button" class="btn" onclick="openCheckout('${p.id}')">
+          <button type="button" class="btn" data-plan-id="${escapeHtml(planID)}">
             Buy Now
           </button>
         </article>
-      `,
-      ).join("");
+      `;
+      }).join("");
+
+      plansGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-plan-id]");
+        if (btn) openCheckout(btn.dataset.planId);
+      });
 
       // 3. Checkout Logic
       const checkoutModal = document.getElementById("checkoutModal");
@@ -1021,12 +1080,21 @@
       let selectedPlan = PLANS[0];
       let pollTimer = null;
 
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
       function openCheckout(planId) {
-        selectedPlan = PLANS.find((p) => p.id === planId) || PLANS[0];
+        stopPolling();
+        selectedPlan = PLANS.find((p) => getPlanID(p) === planId) || PLANS[0];
+        const planID = getPlanID(selectedPlan);
         selectedPlanSummary.innerHTML = `
           <div>
-            <strong>${selectedPlan.title}</strong>
-            <div style="font-size:0.8rem;color:#94a3b8;">${selectedPlan.devices} Device${selectedPlan.devices > 1 ? "s" : ""}</div>
+            <strong>${escapeHtml(selectedPlan.title)}</strong>
+            <div style="font-size:0.8rem;color:#94a3b8;">${selectedPlan.devices} Device${selectedPlan.devices > 1 ? "s" : ""} · Plan ID: <code>${escapeHtml(planID)}</code></div>
           </div>
           <strong style="color:#38bdf8;">GHS ${selectedPlan.amount.toFixed(2)}</strong>
         `;
@@ -1036,9 +1104,12 @@
         checkoutModal.classList.add("open");
       }
 
-      closeCheckoutBtn.addEventListener("click", () => {
+      function closeCheckoutModal() {
+        stopPolling();
         checkoutModal.classList.remove("open");
-      });
+      }
+
+      closeCheckoutBtn.addEventListener("click", closeCheckoutModal);
 
       function showStatus(html, type) {
         statusBox.className = `status-${type}`;
@@ -1046,20 +1117,34 @@
         statusBox.style.display = "block";
       }
 
-      function copyCode(code) {
-        navigator.clipboard.writeText(code).then(() => {
-          const btn = document.getElementById("copyBtn");
-          if (btn) btn.textContent = "Copied!";
-        });
+      function renderVoucherSuccess(name, voucherCode) {
+        statusBox.className = "status-success";
+        statusBox.innerHTML = `
+          Payment confirmed, <strong>${escapeHtml(name || "Customer")}</strong>!<br/>
+          Your D.C WIFI code is:
+          <span class="voucher-code">${escapeHtml(voucherCode)}</span>
+          <button type="button" id="copyBtn" class="copy-btn">Copy Code</button>
+        `;
+        statusBox.style.display = "block";
+
+        const copyBtn = document.getElementById("copyBtn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            navigator.clipboard.writeText(String(voucherCode)).then(() => {
+              copyBtn.textContent = "Copied!";
+            });
+          });
+        }
       }
 
       function pollForVoucher(reference) {
+        stopPolling();
         let attempts = 0;
         const maxAttempts = 40;
         pollTimer = setInterval(async () => {
           attempts++;
           if (attempts > maxAttempts) {
-            clearInterval(pollTimer);
+            stopPolling();
             submitBtn.disabled = false;
             submitBtn.textContent = "Continue to Payment";
             showStatus(
@@ -1075,15 +1160,10 @@
             const statusData = await statusRes.json();
 
             if (statusData.status === "success" && statusData.voucherCode) {
-              clearInterval(pollTimer);
+              stopPolling();
               submitBtn.disabled = false;
               submitBtn.textContent = "Buy Another Voucher";
-              showStatus(
-                `Payment confirmed, <strong>${statusData.name}</strong>!<br/>Your D.C WIFI code is:
-                 <span class="voucher-code">${statusData.voucherCode}</span>
-                 <button type="button" id="copyBtn" class="copy-btn" onclick="copyCode('${statusData.voucherCode}')">Copy Code</button>`,
-                "success",
-              );
+              renderVoucherSuccess(statusData.name, statusData.voucherCode);
             }
           } catch (_) {
             // Keep polling on temporary network hiccups
@@ -1093,11 +1173,12 @@
 
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (pollTimer) clearInterval(pollTimer);
+        stopPolling();
 
         const name = document.getElementById("name").value.trim();
         const phone = document.getElementById("phone").value.trim();
-        const amount = Number(selectedPlan.amount);
+        const planID = getPlanID(selectedPlan);
+        const amountGhs = Number(selectedPlan.amount);
         const planHours = Number(selectedPlan.planHours);
         const devices = Number(selectedPlan.devices);
 
@@ -1112,10 +1193,15 @@
             body: JSON.stringify({
               name,
               phone,
-              amount,
+              amountGhs,
+              amount: amountGhs,
+              currency: selectedPlan.currency || "GHS",
               planHours,
               devices,
-              planId: selectedPlan.id,
+              planID,
+              planId: planID,
+              planName: selectedPlan.title,
+              routerProfile: selectedPlan.routerProfile || null,
             }),
           });
 
@@ -1127,10 +1213,19 @@
           const handler = PaystackPop.setup({
             key: PAYSTACK_PUBLIC_KEY,
             email: data.email,
-            amount: data.amount,
-            currency: "GHS",
+            amount: Number(data.amountPesewas ?? data.amount),
+            currency: data.currency || selectedPlan.currency || "GHS",
             ref: data.reference,
             channels: ["mobile_money"],
+            metadata: {
+              planID,
+              planId: planID,
+              planName: selectedPlan.title,
+              planHours,
+              devices,
+              customerName: name,
+              customerPhone: phone,
+            },
             callback: function () {
               showStatus(
                 "Payment received! Fetching your D.C WIFI code...",
@@ -1140,6 +1235,7 @@
               pollForVoucher(data.reference);
             },
             onClose: function () {
+              stopPolling();
               submitBtn.disabled = false;
               submitBtn.textContent = "Continue to Payment";
               showStatus(
@@ -1153,7 +1249,7 @@
         } catch (err) {
           submitBtn.disabled = false;
           submitBtn.textContent = "Continue to Payment";
-          showStatus(err.message, "error");
+          showStatus(escapeHtml(err.message), "error");
         }
       });
 
@@ -1167,15 +1263,17 @@
       const adminLoginError = document.getElementById("adminLoginError");
       const adminLogoutBtn = document.getElementById("adminLogoutBtn");
 
-      [checkoutModal, adminModal].forEach((modal) => {
-        modal.addEventListener("click", (e) => {
-          if (e.target === modal) modal.classList.remove("open");
-        });
+      checkoutModal.addEventListener("click", (e) => {
+        if (e.target === checkoutModal) closeCheckoutModal();
+      });
+
+      adminModal.addEventListener("click", (e) => {
+        if (e.target === adminModal) adminModal.classList.remove("open");
       });
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          checkoutModal.classList.remove("open");
+          closeCheckoutModal();
           adminModal.classList.remove("open");
         }
       });
@@ -1291,7 +1389,7 @@
           const rows = (data.byPlan || [])
             .map(
               (r) =>
-                `<tr><td>${r.plan}</td><td>${r.devices} Device(s)</td><td>${r.available}</td></tr>`,
+                `<tr><td>${escapeHtml(r.plan)}</td><td>${escapeHtml(r.devices)} Device(s)</td><td>${escapeHtml(r.available)}</td></tr>`,
             )
             .join("");
           out.innerHTML = rows
@@ -1338,9 +1436,11 @@
         const codes = new Set();
         for (const row of rows) {
           for (const cell of row) {
-            const val = String(cell ?? "").trim();
+            const val = String(cell ?? "")
+              .trim()
+              .toUpperCase();
             if (!val) continue;
-            if (/^(code|voucher|voucher_?code|pin|token)$/i.test(val)) continue;
+            if (/^(CODE|VOUCHER|VOUCHER_?CODE|PIN|TOKEN)$/.test(val)) continue;
             codes.add(val);
           }
         }
@@ -1372,7 +1472,8 @@
 
       importVouchersBtn.addEventListener("click", async () => {
         const planId = importPlanSelect.value;
-        const plan = PLANS.find((p) => p.id === planId) || PLANS[0];
+        const plan = PLANS.find((p) => getPlanID(p) === planId) || PLANS[0];
+        const planID = getPlanID(plan);
         const file = importFileInput.files?.[0];
 
         if (!file) {
@@ -1391,19 +1492,23 @@
           const data = await adminFetch("/api/admin/import-vouchers", {
             method: "POST",
             body: JSON.stringify({
-              planId: plan.id,
+              planID,
+              planId: planID,
               planName: plan.title,
               planHours: plan.planHours,
               devices: plan.devices,
               amount: plan.amount,
+              sold: false,
+              status: "available",
+              routerProfile: plan.routerProfile || null,
               batchLabel,
               fileBase64,
             }),
           });
 
           importOutput.innerHTML =
-            `<strong>Import Complete:</strong> Saved <strong>${data.inserted ?? 0}</strong> new voucher(s) for <strong>${plan.title}</strong>.<br/>` +
-            `Parsed: ${data.totalParsed ?? 0} · Duplicates skipped: ${data.skippedDuplicates ?? 0}`;
+            `<strong>Import Complete:</strong> Saved <strong>${escapeHtml(data.inserted ?? 0)}</strong> new voucher(s) for <strong>${escapeHtml(plan.title)}</strong> (<code>${escapeHtml(planID)}</code>).<br/>` +
+            `Parsed: ${escapeHtml(data.totalParsed ?? 0)} · Duplicates skipped: ${escapeHtml(data.skippedDuplicates ?? 0)}`;
 
           importFileInput.value = "";
           importPreviewBox.style.display = "none";
@@ -1429,7 +1534,7 @@
             const rows = (data.results || [])
               .map(
                 (r) =>
-                  `<tr><td>${r.name || "-"}</td><td>${r.phone || "-"}</td><td>${r.status || "-"}</td><td>${r.voucherCode || "-"}</td></tr>`,
+                  `<tr><td>${escapeHtml(r.name || "-")}</td><td>${escapeHtml(r.phone || "-")}</td><td>${escapeHtml(r.status || "-")}</td><td>${escapeHtml(r.voucherCode || "-")}</td></tr>`,
               )
               .join("");
             out.innerHTML = rows
@@ -1452,7 +1557,7 @@
               method: "POST",
               body: JSON.stringify({ reference: ref }),
             });
-            out.innerHTML = `<strong>Status:</strong> ${data.status || "updated"}<br/><strong>Voucher:</strong> ${data.voucherCode || "N/A"}<br/><strong>Message:</strong> ${data.message || "Done"}`;
+            out.innerHTML = `<strong>Status:</strong> ${escapeHtml(data.status || "updated")}<br/><strong>Voucher:</strong> ${escapeHtml(data.voucherCode || "N/A")}<br/><strong>Message:</strong> ${escapeHtml(data.message || "Done")}`;
           } catch (err) {
             out.textContent = `Error: ${err.message}`;
           }
