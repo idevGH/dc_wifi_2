@@ -38,6 +38,8 @@ export async function onRequestPost({ request, env }) {
       routerProfile,
     } = await request.json();
 
+    console.log(planID, planId);
+
     const resolvedPlanId = String(planID || planId || "").trim();
     const catalogPlan = resolvedPlanId ? PLAN_CATALOG[resolvedPlanId] : null;
     const resolvedHours = Number(planHours ?? catalogPlan?.planHours);
