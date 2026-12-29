@@ -4,52 +4,365 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>D.C WIFI — Buy Voucher</title>
+
+    <!-- LOGO PLACEHOLDER (Browser Tab / Favicon): replace /logo.png with your logo file path -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+
     <!-- Paystack Inline Payment UI -->
     <script src="https://js.paystack.co/v1/inline.js"></script>
     <style>
+      :root {
+        --bg: #0b1120;
+        --surface: #162032;
+        --surface-2: #1e293b;
+        --border: #334155;
+        --primary: #0ea5e9;
+        --primary-hover: #0284c7;
+        --accent: #38bdf8;
+        --success: #22c55e;
+        --danger: #ef4444;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+      }
+
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
 
       body {
-        background: #0f172a;
-        color: #f8fafc;
+        background: radial-gradient(circle at top, #13223b 0%, var(--bg) 60%);
+        color: var(--text);
         min-height: 100vh;
         display: flex;
+        flex-direction: column;
+      }
+
+      /* First-time Loading Screen */
+      #pageLoader {
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+
+      #pageLoader.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .loader-logo {
+        width: 68px;
+        height: 68px;
+        object-fit: contain;
+        border-radius: 14px;
+        margin-bottom: 14px;
+      }
+
+      .loader-ring {
+        width: 44px;
+        height: 44px;
+        border: 4px solid rgba(56, 189, 248, 0.18);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+        margin-bottom: 14px;
+      }
+
+      .loader-brand {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: 1px;
+      }
+
+      .loader-sub {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Navbar */
+      .navbar {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-logo {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid var(--border);
+        padding: 4px;
+      }
+
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .brand h1 {
+        font-size: 1.45rem;
+        color: var(--accent);
+        letter-spacing: 0.6px;
+        line-height: 1.1;
+      }
+
+      .brand span {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .admin-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 9px 16px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .admin-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      /* Main Content */
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 12px 20px 40px;
+      }
+
+      .hero {
+        text-align: center;
+        margin-bottom: 28px;
+      }
+
+      .hero h2 {
+        font-size: 1.85rem;
+        margin-bottom: 8px;
+      }
+
+      .hero p {
+        color: var(--muted);
+        font-size: 0.96rem;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      /* Plans Grid */
+      .plans-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+      }
+
+      .plan-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      }
+
+      .plan-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+      }
+
+      .plan-card.popular {
+        border-color: var(--primary);
+        background: linear-gradient(180deg, rgba(14, 165, 233, 0.1) 0%, var(--surface) 45%);
+      }
+
+      .badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.18);
+        color: var(--accent);
+        letter-spacing: 0.4px;
+      }
+
+      .plan-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+
+      .plan-devices {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+
+      .plan-price {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--text);
+        margin-bottom: 16px;
+      }
+
+      .plan-features {
+        list-style: none;
+        margin-bottom: 20px;
+        font-size: 0.88rem;
+        color: #cbd5e1;
+      }
+
+      .plan-features li {
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .plan-features li::before {
+        content: "✓";
+        color: var(--success);
+        font-weight: 800;
+      }
+
+      .btn {
+        width: 100%;
+        padding: 13px 16px;
+        border: none;
+        border-radius: 10px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 0.96rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .btn:hover {
+        background: var(--primary-hover);
+      }
+
+      .btn:disabled {
+        background: #475569;
+        cursor: not-allowed;
+      }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.78);
+        backdrop-filter: blur(4px);
+        display: none;
         align-items: center;
         justify-content: center;
         padding: 16px;
+        z-index: 1000;
       }
 
-      .card {
-        background: #1e293b;
-        width: 100%;
-        max-width: 400px;
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
         border-radius: 16px;
+        width: 100%;
+        max-width: 440px;
+        max-height: 92vh;
+        overflow-y: auto;
         padding: 24px;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-        border: 1px solid #334155;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+        position: relative;
       }
 
-      .header {
-        text-align: center;
-        margin-bottom: 20px;
+      .modal.wide {
+        max-width: 820px;
       }
 
-      .header h1 {
+      .modal-close {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        background: transparent;
+        border: none;
+        color: var(--muted);
         font-size: 1.5rem;
-        color: #38bdf8;
-        letter-spacing: 0.5px;
+        cursor: pointer;
+        line-height: 1;
       }
 
-      .header p {
-        font-size: 0.875rem;
-        color: #94a3b8;
-        margin-top: 4px;
+      .modal-close:hover {
+        color: var(--text);
+      }
+
+      .modal h3 {
+        font-size: 1.25rem;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+
+      .modal-sub {
+        font-size: 0.88rem;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .selected-plan-summary {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.92rem;
       }
 
       .form-group {
@@ -58,52 +371,28 @@
 
       label {
         display: block;
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         font-weight: 600;
         color: #cbd5e1;
         margin-bottom: 6px;
       }
 
-      input,
-      select {
+      input {
         width: 100%;
         padding: 12px;
         border-radius: 10px;
         border: 1px solid #475569;
-        background: #0f172a;
-        color: #f8fafc;
+        background: var(--bg);
+        color: var(--text);
         font-size: 0.95rem;
         outline: none;
       }
 
-      input:focus,
-      select:focus {
-        border-color: #38bdf8;
+      input:focus {
+        border-color: var(--accent);
       }
 
-      button {
-        width: 100%;
-        padding: 14px;
-        margin-top: 6px;
-        border: none;
-        border-radius: 10px;
-        background: #0284c7;
-        color: #fff;
-        font-size: 1rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.2s;
-      }
-
-      button:hover {
-        background: #0369a1;
-      }
-
-      button:disabled {
-        background: #475569;
-        cursor: not-allowed;
-      }
-
+      /* Status Box */
       #statusBox {
         margin-top: 16px;
         padding: 14px;
@@ -116,116 +405,532 @@
 
       .status-info {
         background: rgba(56, 189, 248, 0.15);
-        border: 1px solid #38bdf8;
+        border: 1px solid var(--accent);
         color: #e0f2fe;
       }
 
       .status-error {
         background: rgba(239, 68, 68, 0.15);
-        border: 1px solid #ef4444;
+        border: 1px solid var(--danger);
         color: #fee2e2;
       }
 
       .status-success {
         background: rgba(34, 197, 94, 0.15);
-        border: 1px solid #22c55e;
+        border: 1px solid var(--success);
         color: #dcfce7;
       }
 
       .voucher-code {
         display: block;
-        font-size: 1.6rem;
+        font-size: 1.55rem;
         font-weight: 800;
         letter-spacing: 3px;
         margin: 10px 0;
         padding: 10px;
-        background: #0f172a;
+        background: var(--bg);
         border-radius: 8px;
-        border: 1px dashed #22c55e;
+        border: 1px dashed var(--success);
         color: #4ade80;
       }
 
       .copy-btn {
         background: #16a34a;
-        padding: 8px 14px;
+        padding: 9px 14px;
         font-size: 0.85rem;
         margin-top: 4px;
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
       }
 
       .copy-btn:hover {
         background: #15803d;
       }
+
+      /* Admin Panel Styles */
+      .admin-tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+
+      .admin-tab {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .admin-tab.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+
+      .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .stat-box {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+      }
+
+      .stat-box span {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .stat-box strong {
+        font-size: 1.35rem;
+        color: var(--accent);
+      }
+
+      .search-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .search-row button {
+        width: auto;
+        white-space: nowrap;
+        padding: 0 18px;
+      }
+
+      .admin-output {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 0.86rem;
+        max-height: 280px;
+        overflow-y: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      /* Footer */
+      footer {
+        border-top: 1px solid var(--border);
+        background: rgba(15, 23, 42, 0.8);
+        text-align: center;
+        padding: 20px 16px;
+        font-size: 0.88rem;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 700;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>
-    <div class="card">
-      <div class="header">
-        <h1>D.C WIFI</h1>
-        <p>Fast Internet · Pay with Paystack</p>
+    <!-- First-Time Loading Overlay -->
+    <div id="pageLoader">
+      <!-- LOGO PLACEHOLDER (Loader): hidden automatically if /logo.png isn't added yet -->
+      <img
+        src="/logo.png"
+        alt="D.C WIFI Logo"
+        class="loader-logo"
+        onerror="this.style.display='none'"
+      />
+      <div class="loader-ring"></div>
+      <div class="loader-brand">D.C WIFI</div>
+      <div class="loader-sub">Connecting you to fast internet...</div>
+    </div>
+
+    <!-- Top Navbar -->
+    <header class="navbar">
+      <div class="brand">
+        <!-- LOGO PLACEHOLDER (Navbar): place your image at public/logo.png -->
+        <img
+          src="/logo.png"
+          alt="D.C WIFI Logo"
+          class="brand-logo"
+          onerror="this.style.display='none'"
+        />
+        <div class="brand-text">
+          <h1>D.C WIFI</h1>
+          <span>Fast Internet · Instant Paystack Voucher</span>
+        </div>
       </div>
+      <button type="button" class="admin-btn" id="openAdminBtn">
+        Admin Login
+      </button>
+    </header>
 
-      <form id="buyForm">
-        <div class="form-group">
-          <label for="name">Full Name</label>
-          <input
-            id="name"
-            type="text"
-            placeholder="e.g. Kwame Mensah"
-            required
-          />
+    <!-- Main Plans Section -->
+    <main>
+      <section class="hero">
+        <h2>Choose Your Internet Plan</h2>
+        <p>
+          Select a bundle below, pay securely with Mobile Money via Paystack,
+          and receive your D.C WIFI voucher code instantly.
+        </p>
+      </section>
+
+      <section class="plans-grid" id="plansGrid"></section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <p>
+        Experiencing an issue with your payment or voucher? Call
+        <a href="tel:0554088124">0554088124</a> for immediate assistance.
+      </p>
+      <p>
+        Need a custom number of devices or a special package? Call
+        <a href="tel:0554088124">0554088124</a> for negotiation.
+      </p>
+    </footer>
+
+    <!-- Checkout Modal -->
+    <div class="modal-backdrop" id="checkoutModal">
+      <div class="modal">
+        <button type="button" class="modal-close" id="closeCheckoutBtn">
+          &times;
+        </button>
+        <h3>Complete Your Purchase</h3>
+        <p class="modal-sub">Enter your details to pay via Paystack MoMo.</p>
+
+        <div class="selected-plan-summary" id="selectedPlanSummary"></div>
+
+        <form id="buyForm">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input
+              id="name"
+              type="text"
+              placeholder="e.g. Kwame Mensah"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input
+              id="phone"
+              type="tel"
+              placeholder="024XXXXXXX"
+              pattern="[0-9]{10}"
+              maxlength="10"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn" id="submitBtn">
+            Continue to Payment
+          </button>
+        </form>
+
+        <div id="statusBox"></div>
+      </div>
+    </div>
+
+    <!-- Admin Modal -->
+    <div class="modal-backdrop" id="adminModal">
+      <div class="modal wide">
+        <button type="button" class="modal-close" id="closeAdminBtn">
+          &times;
+        </button>
+
+        <!-- Admin Login View -->
+        <div id="adminLoginView">
+          <h3>Admin Login</h3>
+          <p class="modal-sub">
+            Sign in to check available vouchers, lookup clients, and confirm
+            transactions.
+          </p>
+          <form id="adminLoginForm">
+            <div class="form-group">
+              <label for="adminPassword">Admin Password / Token</label>
+              <input
+                id="adminPassword"
+                type="password"
+                placeholder="Enter admin password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn" id="adminLoginSubmit">
+              Sign In
+            </button>
+          </form>
+          <div
+            id="adminLoginError"
+            class="status-error"
+            style="display: none; margin-top: 12px; padding: 10px; border-radius: 8px; text-align: center; font-size: 0.88rem;"
+          ></div>
         </div>
 
-        <div class="form-group">
-          <label for="plan">Select Bundle</label>
-          <select id="plan" required>
-            <option value="1" data-amount="2">1 Hour — GHS 2.00</option>
-            <option value="24" data-amount="5">
-              24 Hours (Daily) — GHS 5.00
-            </option>
-            <option value="168" data-amount="25">
-              7 Days (Weekly) — GHS 25.00
-            </option>
-          </select>
+        <!-- Admin Dashboard View -->
+        <div id="adminDashboardView" style="display: none;">
+          <h3>D.C WIFI Admin Panel</h3>
+          <p class="modal-sub">
+            Manage vouchers, inspect client issues, and verify transactions.
+          </p>
+
+          <div class="admin-stats">
+            <div class="stat-box">
+              <span>Available Vouchers</span>
+              <strong id="statAvailable">--</strong>
+            </div>
+            <div class="stat-box">
+              <span>Sold Today</span>
+              <strong id="statSoldToday">--</strong>
+            </div>
+            <div class="stat-box">
+              <span>Pending Issues</span>
+              <strong id="statPending">--</strong>
+            </div>
+          </div>
+
+          <div class="admin-tabs">
+            <button type="button" class="admin-tab active" data-tab="vouchers">
+              Available Vouchers
+            </button>
+            <button type="button" class="admin-tab" data-tab="client">
+              Check Client / Issue
+            </button>
+            <button type="button" class="admin-tab" data-tab="confirm">
+              Confirm Transaction
+            </button>
+            <button
+              type="button"
+              class="admin-tab"
+              id="adminLogoutBtn"
+              style="margin-left: auto; color: #fca5a5;"
+            >
+              Logout
+            </button>
+          </div>
+
+          <!-- Tab: Available Vouchers -->
+          <div id="tab-vouchers" class="admin-tab-pane">
+            <div class="search-row">
+              <button type="button" class="btn" id="refreshVouchersBtn">
+                Refresh Inventory
+              </button>
+            </div>
+            <div class="admin-output" id="vouchersOutput">
+              Click "Refresh Inventory" to load voucher counts from
+              <code>/api/admin/vouchers</code>.
+            </div>
+          </div>
+
+          <!-- Tab: Check Client -->
+          <div id="tab-client" class="admin-tab-pane" style="display: none;">
+            <div class="search-row">
+              <input
+                id="clientSearchInput"
+                type="text"
+                placeholder="Enter client phone (e.g. 0554088124) or name"
+              />
+              <button type="button" class="btn" id="clientSearchBtn">
+                Lookup
+              </button>
+            </div>
+            <div class="admin-output" id="clientOutput">
+              Search a client to view their payment status and issued voucher
+              codes via <code>/api/admin/client</code>.
+            </div>
+          </div>
+
+          <!-- Tab: Confirm Transaction -->
+          <div id="tab-confirm" class="admin-tab-pane" style="display: none;">
+            <div class="search-row">
+              <input
+                id="txRefInput"
+                type="text"
+                placeholder="Enter Paystack reference (e.g. DCW_...)"
+              />
+              <button type="button" class="btn" id="confirmTxBtn">
+                Confirm Tx
+              </button>
+            </div>
+            <div class="admin-output" id="confirmOutput">
+              Enter a Paystack reference to verify or resend a voucher via
+              <code>/api/admin/confirm</code>.
+            </div>
+          </div>
         </div>
-
-        <div class="form-group">
-          <label for="phone">Phone Number</label>
-          <input
-            id="phone"
-            type="tel"
-            placeholder="024XXXXXXX"
-            pattern="[0-9]{10}"
-            maxlength="10"
-            required
-          />
-        </div>
-
-        <button type="submit" id="submitBtn">Continue to Payment</button>
-      </form>
-
-      <div id="statusBox"></div>
+      </div>
     </div>
 
     <script>
       const PAYSTACK_PUBLIC_KEY =
         "pk_test_40a1bd9275ba006e0428348e9f44b3f37198f396"; // replace with pk_live_... in production
 
+      const PLANS = [
+        {
+          id: "1h-1d",
+          title: "1 Hour",
+          devices: 1,
+          planHours: 1,
+          amount: 2,
+          badge: "Quick",
+          features: ["1 Device allowed", "Valid for 1 Hour", "Instant SMS & on-screen code"],
+        },
+        {
+          id: "1h-2d",
+          title: "1 Hour Duo",
+          devices: 2,
+          planHours: 1,
+          amount: 3,
+          features: ["2 Devices allowed", "Valid for 1 Hour", "Instant SMS & on-screen code"],
+        },
+        {
+          id: "24h-1d",
+          title: "1 Day (24 Hours)",
+          devices: 1,
+          planHours: 24,
+          amount: 8,
+          badge: "Popular",
+          popular: true,
+          features: ["1 Device allowed", "Valid for 24 Hours", "Instant SMS & on-screen code"],
+        },
+        {
+          id: "24h-2d",
+          title: "1 Day Duo",
+          devices: 2,
+          planHours: 24,
+          amount: 15,
+          features: ["2 Devices allowed", "Valid for 24 Hours", "Instant SMS & on-screen code"],
+        },
+        {
+          id: "720h-1d",
+          title: "1 Month (30 Days)",
+          devices: 1,
+          planHours: 720,
+          amount: 120,
+          badge: "Best Value",
+          features: ["1 Device allowed", "Valid for 30 Days", "Priority support"],
+        },
+        {
+          id: "720h-2d",
+          title: "1 Month Duo",
+          devices: 2,
+          planHours: 720,
+          amount: 200,
+          features: ["2 Devices allowed", "Valid for 30 Days", "Priority support"],
+        },
+      ];
+
+      // 1. First-time loading screen
+      const pageLoader = document.getElementById("pageLoader");
+      window.addEventListener("load", () => {
+        if (!sessionStorage.getItem("dcwifi_loaded")) {
+          setTimeout(() => {
+            pageLoader.classList.add("hidden");
+            sessionStorage.setItem("dcwifi_loaded", "1");
+          }, 950);
+        } else {
+          pageLoader.classList.add("hidden");
+        }
+      });
+
+      // 2. Render Plan Cards
+      const plansGrid = document.getElementById("plansGrid");
+      plansGrid.innerHTML = PLANS.map(
+        (p) => `
+        <article class="plan-card ${p.popular ? "popular" : ""}">
+          ${p.badge ? `<span class="badge">${p.badge}</span>` : ""}
+          <div>
+            <div class="plan-title">${p.title}</div>
+            <div class="plan-devices">${p.devices} Device${p.devices > 1 ? "s" : ""}</div>
+            <div class="plan-price">GHS ${p.amount.toFixed(2)}</div>
+            <ul class="plan-features">
+              ${p.features.map((f) => `<li>${f}</li>`).join("")}
+            </ul>
+          </div>
+          <button type="button" class="btn" onclick="openCheckout('${p.id}')">
+            Buy Now
+          </button>
+        </article>
+      `
+      ).join("");
+
+      // 3. Checkout Logic
+      const checkoutModal = document.getElementById("checkoutModal");
+      const closeCheckoutBtn = document.getElementById("closeCheckoutBtn");
+      const selectedPlanSummary = document.getElementById("selectedPlanSummary");
       const form = document.getElementById("buyForm");
       const submitBtn = document.getElementById("submitBtn");
       const statusBox = document.getElementById("statusBox");
+
+      let selectedPlan = PLANS[0];
       let pollTimer = null;
+
+      function openCheckout(planId) {
+        selectedPlan = PLANS.find((p) => p.id === planId) || PLANS[0];
+        selectedPlanSummary.innerHTML = `
+          <div>
+            <strong>${selectedPlan.title}</strong>
+            <div style="font-size:0.8rem;color:#94a3b8;">${selectedPlan.devices} Device${selectedPlan.devices > 1 ? "s" : ""}</div>
+          </div>
+          <strong style="color:#38bdf8;">GHS ${selectedPlan.amount.toFixed(2)}</strong>
+        `;
+        statusBox.style.display = "none";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Continue to Payment";
+        checkoutModal.classList.add("open");
+      }
+
+      closeCheckoutBtn.addEventListener("click", () => {
+        checkoutModal.classList.remove("open");
+      });
 
       function showStatus(html, type) {
         statusBox.className = `status-${type}`;
         statusBox.innerHTML = html;
         statusBox.style.display = "block";
       }
+
       function copyCode(code) {
         navigator.clipboard.writeText(code).then(() => {
           const btn = document.getElementById("copyBtn");
           if (btn) btn.textContent = "Copied!";
         });
       }
+
       function pollForVoucher(reference) {
         let attempts = 0;
         const maxAttempts = 40;
@@ -236,14 +941,14 @@
             submitBtn.disabled = false;
             submitBtn.textContent = "Continue to Payment";
             showStatus(
-              "Timed out waiting for voucher. If you paid, contact support with your phone number.",
-              "error",
+              'Timed out waiting for voucher. If you paid, call <a href="tel:0554088124" style="color:#38bdf8;">0554088124</a> with your phone number.',
+              "error"
             );
             return;
           }
           try {
             const statusRes = await fetch(
-              `/api/status?reference=${encodeURIComponent(reference)}`,
+              `/api/status?reference=${encodeURIComponent(reference)}`
             );
             const statusData = await statusRes.json();
 
@@ -253,9 +958,9 @@
               submitBtn.textContent = "Buy Another Voucher";
               showStatus(
                 `Payment confirmed, <strong>${statusData.name}</strong>!<br/>Your D.C WIFI code is:
-               <span class="voucher-code">${statusData.voucherCode}</span>
-               <button type="button" id="copyBtn" class="copy-btn" onclick="copyCode('${statusData.voucherCode}')">Copy Code</button>`,
-                "success",
+                 <span class="voucher-code">${statusData.voucherCode}</span>
+                 <button type="button" id="copyBtn" class="copy-btn" onclick="copyCode('${statusData.voucherCode}')">Copy Code</button>`,
+                "success"
               );
             }
           } catch (_) {
@@ -268,11 +973,11 @@
         e.preventDefault();
         if (pollTimer) clearInterval(pollTimer);
 
-        const plan = document.getElementById("plan");
         const name = document.getElementById("name").value.trim();
         const phone = document.getElementById("phone").value.trim();
-        const amount = Number(plan.options[plan.selectedIndex].dataset.amount);
-        const planHours = Number(plan.value);
+        const amount = Number(selectedPlan.amount);
+        const planHours = Number(selectedPlan.planHours);
+        const devices = Number(selectedPlan.devices);
 
         submitBtn.disabled = true;
         submitBtn.textContent = "Loading payment...";
@@ -282,7 +987,14 @@
           const res = await fetch("/api/pay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, phone, amount, planHours }),
+            body: JSON.stringify({
+              name,
+              phone,
+              amount,
+              planHours,
+              devices,
+              planId: selectedPlan.id,
+            }),
           });
 
           const data = await res.json();
@@ -291,7 +1003,7 @@
           }
 
           const handler = PaystackPop.setup({
-            key: "pk_test_40a1bd9275ba006e0428348e9f44b3f37198f396",
+            key: PAYSTACK_PUBLIC_KEY,
             email: data.email,
             amount: data.amount,
             currency: "GHS",
@@ -300,7 +1012,7 @@
             callback: function () {
               showStatus(
                 "Payment received! Fetching your D.C WIFI code...",
-                "info",
+                "info"
               );
               submitBtn.textContent = "Fetching voucher...";
               pollForVoucher(data.reference);
@@ -310,7 +1022,7 @@
               submitBtn.textContent = "Continue to Payment";
               showStatus(
                 "Payment window closed. You can try again anytime.",
-                "error",
+                "error"
               );
             },
           });
@@ -322,6 +1034,194 @@
           showStatus(err.message, "error");
         }
       });
+
+      // 4. Admin Modal & Dashboard Logic
+      const adminModal = document.getElementById("adminModal");
+      const openAdminBtn = document.getElementById("openAdminBtn");
+      const closeAdminBtn = document.getElementById("closeAdminBtn");
+      const adminLoginView = document.getElementById("adminLoginView");
+      const adminDashboardView = document.getElementById("adminDashboardView");
+      const adminLoginForm = document.getElementById("adminLoginForm");
+      const adminLoginError = document.getElementById("adminLoginError");
+      const adminLogoutBtn = document.getElementById("adminLogoutBtn");
+
+      // Close modals on backdrop click or Escape key
+      [checkoutModal, adminModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.remove("open");
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          checkoutModal.classList.remove("open");
+          adminModal.classList.remove("open");
+        }
+      });
+
+      let adminToken = sessionStorage.getItem("dcwifi_admin_token") || "";
+
+      function showAdminState() {
+        if (adminToken) {
+          adminLoginView.style.display = "none";
+          adminDashboardView.style.display = "block";
+        } else {
+          adminLoginView.style.display = "block";
+          adminDashboardView.style.display = "none";
+        }
+      }
+
+      openAdminBtn.addEventListener("click", () => {
+        showAdminState();
+        adminModal.classList.add("open");
+      });
+
+      closeAdminBtn.addEventListener("click", () => {
+        adminModal.classList.remove("open");
+      });
+
+      adminLoginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        adminLoginError.style.display = "none";
+        const password = document.getElementById("adminPassword").value.trim();
+
+        try {
+          const res = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password }),
+          });
+          const text = await res.text();
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            throw new Error(`Admin login route not ready yet (status ${res.status}).`);
+          }
+          if (!res.ok) throw new Error(data.error || "Invalid password.");
+          adminToken = data.token || password;
+          sessionStorage.setItem("dcwifi_admin_token", adminToken);
+          showAdminState();
+          loadAdminVouchers();
+        } catch (err) {
+          adminLoginError.textContent = err.message;
+          adminLoginError.style.display = "block";
+        }
+      });
+
+      adminLogoutBtn.addEventListener("click", () => {
+        adminToken = "";
+        sessionStorage.removeItem("dcwifi_admin_token");
+        showAdminState();
+      });
+
+      // Tabs switching
+      document.querySelectorAll(".admin-tab[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".admin-tab[data-tab]")
+            .forEach((b) => b.classList.remove("active"));
+          document
+            .querySelectorAll(".admin-tab-pane")
+            .forEach((p) => (p.style.display = "none"));
+          btn.classList.add("active");
+          document.getElementById(`tab-${btn.dataset.tab}`).style.display =
+            "block";
+        });
+      });
+
+      async function adminFetch(url, options = {}) {
+        const res = await fetch(url, {
+          ...options,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${adminToken}`,
+            ...(options.headers || {}),
+          },
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Endpoint ${url} did not return JSON (status ${res.status}).`);
+        }
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        return data;
+      }
+
+      async function loadAdminVouchers() {
+        const out = document.getElementById("vouchersOutput");
+        out.textContent = "Loading voucher inventory...";
+        try {
+          const data = await adminFetch("/api/admin/vouchers");
+          document.getElementById("statAvailable").textContent =
+            data.totalAvailable ?? "--";
+          document.getElementById("statSoldToday").textContent =
+            data.soldToday ?? "--";
+          document.getElementById("statPending").textContent =
+            data.pendingIssues ?? "--";
+
+          const rows = (data.byPlan || [])
+            .map(
+              (r) =>
+                `<tr><td>${r.plan}</td><td>${r.devices} Device(s)</td><td>${r.available}</td></tr>`
+            )
+            .join("");
+          out.innerHTML = rows
+            ? `<table><thead><tr><th>Plan</th><th>Devices</th><th>Available</th></tr></thead><tbody>${rows}</tbody></table>`
+            : "No voucher breakdown returned.";
+        } catch (err) {
+          out.textContent = `Error: ${err.message}`;
+        }
+      }
+
+      document
+        .getElementById("refreshVouchersBtn")
+        .addEventListener("click", loadAdminVouchers);
+
+      document
+        .getElementById("clientSearchBtn")
+        .addEventListener("click", async () => {
+          const q = document.getElementById("clientSearchInput").value.trim();
+          const out = document.getElementById("clientOutput");
+          if (!q) return;
+          out.textContent = "Searching...";
+          try {
+            const data = await adminFetch(
+              `/api/admin/client?q=${encodeURIComponent(q)}`
+            );
+            const rows = (data.results || [])
+              .map(
+                (r) =>
+                  `<tr><td>${r.name || "-"}</td><td>${r.phone || "-"}</td><td>${r.status || "-"}</td><td>${r.voucherCode || "-"}</td></tr>`
+              )
+              .join("");
+            out.innerHTML = rows
+              ? `<table><thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Voucher</th></tr></thead><tbody>${rows}</tbody></table>`
+              : "No matching client records found.";
+          } catch (err) {
+            out.textContent = `Error: ${err.message}`;
+          }
+        });
+
+      document
+        .getElementById("confirmTxBtn")
+        .addEventListener("click", async () => {
+          const ref = document.getElementById("txRefInput").value.trim();
+          const out = document.getElementById("confirmOutput");
+          if (!ref) return;
+          out.textContent = "Checking transaction...";
+          try {
+            const data = await adminFetch("/api/admin/confirm", {
+              method: "POST",
+              body: JSON.stringify({ reference: ref }),
+            });
+            out.innerHTML = `<strong>Status:</strong> ${data.status || "updated"}<br/><strong>Voucher:</strong> ${data.voucherCode || "N/A"}<br/><strong>Message:</strong> ${data.message || "Done"}`;
+          } catch (err) {
+            out.textContent = `Error: ${err.message}`;
+          }
+        });
     </script>
   </body>
 </html>
