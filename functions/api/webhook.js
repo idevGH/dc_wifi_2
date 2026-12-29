@@ -19,7 +19,14 @@ async function verifyPaystackSignature(rawBody, signature, secretKey) {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 
-  return computedHex === signature;
+  const sig = String(signature).trim().toLowerCase();
+  if (computedHex.length !== sig.length) return false;
+
+  let diff = 0;
+  for (let i = 0; i < computedHex.length; i++) {
+    diff |= computedHex.charCodeAt(i) ^ sig.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 export async function onRequestPost({ request, env }) {
@@ -38,24 +45,50 @@ export async function onRequestPost({ request, env }) {
     return new Response("Invalid signature", { status: 401 });
   }
 
-  const payload = JSON.parse(rawBody);
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+
   if (payload.event !== "charge.success") {
     return new Response("Ignored", { status: 200 });
   }
 
-  const reference = payload.data?.reference;
+  const data = payload.data || {};
+  const reference = data.reference;
   if (!reference) {
     return new Response("No reference", { status: 200 });
   }
 
+  const dbName = env.MONGODB_DB || "dcwifi";
+  const voucherCollection = env.MONGODB_COLLECTION || "vouchers";
+  const txCollection = "transactions";
+
   const client = new MongoClient(env.MONGODB_URI);
   try {
     await client.connect();
-    const db = client.db("dcwifi");
+    const db = client.db(dbName);
 
-    const tx = await db.collection("transactions").findOne({ reference });
+    const tx = await db.collection(txCollection).findOne({ reference });
     if (!tx) {
       console.warn("Transaction not found:", reference);
+      // Record orphan webhook event so you can inspect it in MongoDB
+      await db.collection("webhook_events").updateOne(
+        { reference },
+        {
+          $setOnInsert: {
+            reference,
+            event: payload.event,
+            amountPesewas: Number(data.amount || 0),
+            currency: data.currency || "GHS",
+            metadata: data.metadata || null,
+            receivedAt: new Date(),
+          },
+        },
+        { upsert: true },
+      );
       return new Response("Transaction not found", { status: 200 });
     }
 
@@ -63,25 +96,61 @@ export async function onRequestPost({ request, env }) {
       return new Response("Already processed", { status: 200 });
     }
 
-    const voucher = await db
-      .collection("vouchers")
+    const planID = String(
+      tx.planID ||
+        tx.planId ||
+        data.metadata?.planID ||
+        data.metadata?.plan_id ||
+        "",
+    ).trim();
+    const planHours = Number(tx.planHours ?? data.metadata?.plan_hours ?? 0);
+
+    const voucherFilter = {
+      sold: false,
+      $and: [
+        { $or: [{ status: "available" }, { status: { $exists: false } }] },
+        planID ? { $or: [{ planID }, { planId: planID }] } : { planHours },
+      ],
+    };
+
+    const now = new Date();
+    const voucherResult = await db
+      .collection(voucherCollection)
       .findOneAndUpdate(
-        { planHours: Number(tx.planHours), sold: false },
+        voucherFilter,
         {
-          $set: { sold: true, reference, soldTo: tx.name, soldAt: new Date() },
+          $set: {
+            sold: true,
+            status: "sold",
+            paymentStatus: "paid",
+            soldTo: tx.name,
+            customerPhone: tx.phone,
+            reference,
+            soldAt: now,
+          },
         },
         { returnDocument: "after" },
       );
 
-    const voucherCode = voucher?.value?.code || voucher?.code || null;
+    const voucherDoc = voucherResult?.value || voucherResult;
+    const voucherCode = voucherDoc?.code || voucherDoc?.voucherCode || null;
 
-    await db.collection("transactions").updateOne(
+    const amountPesewas = Number(data.amount ?? tx.amountPesewas ?? 0);
+    const amountGhs =
+      tx.amountGhs ?? (amountPesewas ? amountPesewas / 100 : null);
+
+    await db.collection(txCollection).updateOne(
       { reference },
       {
         $set: {
           status: voucherCode ? "success" : "no_voucher",
           voucherCode,
-          paidAt: new Date(),
+          planID: planID || voucherDoc?.planID || null,
+          planId: planID || voucherDoc?.planId || null,
+          amountPesewas,
+          amountGhs,
+          paidAt: now,
+          paystackPaidAt: data.paid_at || null,
         },
       },
     );
@@ -93,15 +162,15 @@ export async function onRequestPost({ request, env }) {
           phone: tx.phone,
           name: tx.name,
           voucherCode,
-          planHours: tx.planHours,
+          planHours: planHours || voucherDoc?.planHours,
         });
 
-        await db.collection("transactions").updateOne(
+        await db.collection(txCollection).updateOne(
           { reference },
           {
             $set: {
-              smsSent: smsResult.sent,
-              smsSentAt: smsResult.sent ? new Date() : null,
+              smsSent: Boolean(smsResult?.sent),
+              smsSentAt: smsResult?.sent ? new Date() : null,
             },
           },
         );
