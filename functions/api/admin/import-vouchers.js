@@ -26,6 +26,7 @@ export async function onRequestPost({ request, env }) {
       devices: body?.devices,
       amount: body?.amount,
       batchLabel,
+      sold: Boolean(body?.sold) || false,
       fileBase64: fileBase64 || undefined,
       codes: Array.isArray(body?.codes) ? body.codes : undefined,
       dbName: env.MONGODB_DB || "dcwifi",
