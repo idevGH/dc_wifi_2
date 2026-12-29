@@ -1,16 +1,4 @@
-function isAuthorized(request, env) {
-  const auth = request.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const expected = env.ADMIN_TOKEN || env.ADMIN_PASSWORD;
-  return Boolean(expected && token === expected);
-}
-
-function jsonResponse(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
+import { callBackend, isAuthorized, jsonResponse } from "../../_lib/backend.js";
 
 function normalizePhone(raw = "") {
   const digits = String(raw).replace(/\D/g, "");
@@ -33,88 +21,16 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
-    const dbName = env.MONGODB_DB || "dcwifi";
-    const normalizedPhone = normalizePhone(q);
+    const data = await callBackend(env, "client", {
+      q,
+      normalizedPhone: normalizePhone(q),
+      dbName: env.MONGODB_DB || "dcwifi",
+    });
 
-    // Search via MongoDB Atlas Data API if configured
-    if (
-      env.MONGODB_DATA_API_URL &&
-      env.MONGODB_DATA_API_KEY &&
-      env.MONGODB_CLUSTER
-    ) {
-      const filter =
-        normalizedPhone.length >= 9
-          ? {
-              $or: [
-                { phone: { $regex: normalizedPhone, $options: "i" } },
-                { name: { $regex: q, $options: "i" } },
-                { reference: { $regex: q, $options: "i" } },
-              ],
-            }
-          : {
-              $or: [
-                { name: { $regex: q, $options: "i" } },
-                { reference: { $regex: q, $options: "i" } },
-              ],
-            };
-
-      const res = await fetch(`${env.MONGODB_DATA_API_URL}/action/find`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "api-key": env.MONGODB_DATA_API_KEY,
-        },
-        body: JSON.stringify({
-          dataSource: env.MONGODB_CLUSTER,
-          database: dbName,
-          collection: "transactions",
-          filter,
-          sort: { createdAt: -1 },
-          limit: 20,
-        }),
-      });
-
-      const data = await res.json();
-      const docs = data.documents || [];
-
-      const results = docs.map((doc) => {
-        const hasIssue =
-          (doc.status === "success" && !doc.voucherCode) ||
-          doc.status === "failed" ||
-          doc.status === "pending";
-
-        return {
-          reference: doc.reference || "-",
-          name: doc.name || "-",
-          phone: doc.phone || "-",
-          planId: doc.planId || `${doc.planHours || "?"}h`,
-          amount: doc.amount ?? "-",
-          status: doc.status || "unknown",
-          voucherCode: doc.voucherCode || null,
-          smsSent: Boolean(doc.smsSent),
-          hasIssue,
-          issueReason:
-            doc.status === "success" && !doc.voucherCode
-              ? "Paid but no voucher assigned"
-              : doc.status === "failed"
-                ? "Payment failed"
-                : doc.status === "pending"
-                  ? "Payment pending / unconfirmed"
-                  : null,
-          createdAt: doc.createdAt || null,
-        };
-      });
-
-      return jsonResponse({ ok: true, results });
-    }
-
-    return jsonResponse(
-      {
-        error:
-          "MongoDB Data API env vars are not set. Wire functions/_lib/mongo.js into client.js to query your driver directly.",
-      },
-      500,
-    );
+    return jsonResponse({
+      ok: true,
+      results: Array.isArray(data.results) ? data.results : [],
+    });
   } catch (err) {
     return jsonResponse(
       { error: err.message || "Failed to look up client." },
