@@ -31,7 +31,8 @@
         box-sizing: border-box;
         margin: 0;
         padding: 0;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
 
       body {
@@ -52,7 +53,9 @@
         align-items: center;
         justify-content: center;
         z-index: 9999;
-        transition: opacity 0.45s ease, visibility 0.45s ease;
+        transition:
+          opacity 0.45s ease,
+          visibility 0.45s ease;
       }
 
       #pageLoader.hidden {
@@ -204,7 +207,10 @@
         flex-direction: column;
         justify-content: space-between;
         position: relative;
-        transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        transition:
+          transform 0.2s,
+          border-color 0.2s,
+          box-shadow 0.2s;
       }
 
       .plan-card:hover {
@@ -215,7 +221,11 @@
 
       .plan-card.popular {
         border-color: var(--primary);
-        background: linear-gradient(180deg, rgba(14, 165, 233, 0.1) 0%, var(--surface) 45%);
+        background: linear-gradient(
+          180deg,
+          rgba(14, 165, 233, 0.1) 0%,
+          var(--surface) 45%
+        );
       }
 
       .badge {
@@ -595,7 +605,7 @@
         src="/logo.png"
         alt="D.C WIFI Logo"
         class="loader-logo"
-        onerror="this.style.display='none'"
+        onerror="this.style.display = 'none'"
       />
       <div class="loader-ring"></div>
       <div class="loader-brand">D.C WIFI</div>
@@ -609,7 +619,7 @@
           src="/logo.png"
           alt="D.C WIFI Logo"
           class="brand-logo"
-          onerror="this.style.display='none'"
+          onerror="this.style.display = 'none'"
         />
         <div class="brand-text">
           <h1>D.C WIFI</h1>
@@ -720,12 +730,19 @@
           <div
             id="adminLoginError"
             class="status-error"
-            style="display: none; margin-top: 12px; padding: 10px; border-radius: 8px; text-align: center; font-size: 0.88rem;"
+            style="
+              display: none;
+              margin-top: 12px;
+              padding: 10px;
+              border-radius: 8px;
+              text-align: center;
+              font-size: 0.88rem;
+            "
           ></div>
         </div>
 
         <!-- Admin Dashboard View -->
-        <div id="adminDashboardView" style="display: none;">
+        <div id="adminDashboardView" style="display: none">
           <h3>D.C WIFI Admin Panel</h3>
           <p class="modal-sub">
             Manage vouchers, inspect client issues, verify transactions, and
@@ -764,7 +781,7 @@
               type="button"
               class="admin-tab"
               id="adminLogoutBtn"
-              style="margin-left: auto; color: #fca5a5;"
+              style="margin-left: auto; color: #fca5a5"
             >
               Logout
             </button>
@@ -784,15 +801,17 @@
           </div>
 
           <!-- Tab: Import Vouchers (Excel / CSV) -->
-          <div id="tab-import" class="admin-tab-pane" style="display: none;">
+          <div id="tab-import" class="admin-tab-pane" style="display: none">
             <div class="import-grid">
-              <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-group" style="margin-bottom: 0">
                 <label for="importPlanSelect">Payment Plan</label>
                 <select id="importPlanSelect"></select>
               </div>
 
-              <div class="form-group" style="margin-bottom: 0;">
-                <label for="importFileInput">Voucher File (.xlsx, .xls, .csv)</label>
+              <div class="form-group" style="margin-bottom: 0">
+                <label for="importFileInput"
+                  >Voucher File (.xlsx, .xls, .csv)</label
+                >
                 <input
                   id="importFileInput"
                   type="file"
@@ -800,7 +819,7 @@
                 />
               </div>
 
-              <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-group" style="margin-bottom: 0">
                 <label for="importBatchInput">Batch Label (optional)</label>
                 <input
                   id="importBatchInput"
@@ -827,7 +846,7 @@
           </div>
 
           <!-- Tab: Check Client -->
-          <div id="tab-client" class="admin-tab-pane" style="display: none;">
+          <div id="tab-client" class="admin-tab-pane" style="display: none">
             <div class="search-row">
               <input
                 id="clientSearchInput"
@@ -845,7 +864,7 @@
           </div>
 
           <!-- Tab: Confirm Transaction -->
-          <div id="tab-confirm" class="admin-tab-pane" style="display: none;">
+          <div id="tab-confirm" class="admin-tab-pane" style="display: none">
             <div class="search-row">
               <input
                 id="txRefInput"
@@ -877,7 +896,11 @@
           planHours: 1,
           amount: 2,
           badge: "Quick",
-          features: ["1 Device allowed", "Valid for 1 Hour", "Instant SMS & on-screen code"],
+          features: [
+            "1 Device allowed",
+            "Valid for 1 Hour",
+            "Instant SMS & on-screen code",
+          ],
         },
         {
           id: "1h-2d",
@@ -885,7 +908,11 @@
           devices: 2,
           planHours: 1,
           amount: 3,
-          features: ["2 Devices allowed", "Valid for 1 Hour", "Instant SMS & on-screen code"],
+          features: [
+            "2 Devices allowed",
+            "Valid for 1 Hour",
+            "Instant SMS & on-screen code",
+          ],
         },
         {
           id: "24h-1d",
@@ -895,7 +922,11 @@
           amount: 8,
           badge: "Popular",
           popular: true,
-          features: ["1 Device allowed", "Valid for 24 Hours", "Instant SMS & on-screen code"],
+          features: [
+            "1 Device allowed",
+            "Valid for 24 Hours",
+            "Instant SMS & on-screen code",
+          ],
         },
         {
           id: "24h-2d",
@@ -903,7 +934,11 @@
           devices: 2,
           planHours: 24,
           amount: 15,
-          features: ["2 Devices allowed", "Valid for 24 Hours", "Instant SMS & on-screen code"],
+          features: [
+            "2 Devices allowed",
+            "Valid for 24 Hours",
+            "Instant SMS & on-screen code",
+          ],
         },
         {
           id: "720h-1d",
@@ -912,7 +947,11 @@
           planHours: 720,
           amount: 120,
           badge: "Best Value",
-          features: ["1 Device allowed", "Valid for 30 Days", "Priority support"],
+          features: [
+            "1 Device allowed",
+            "Valid for 30 Days",
+            "Priority support",
+          ],
         },
         {
           id: "720h-2d",
@@ -920,7 +959,11 @@
           devices: 2,
           planHours: 720,
           amount: 200,
-          features: ["2 Devices allowed", "Valid for 30 Days", "Priority support"],
+          features: [
+            "2 Devices allowed",
+            "Valid for 30 Days",
+            "Priority support",
+          ],
         },
       ];
 
@@ -928,7 +971,7 @@
       const importPlanSelect = document.getElementById("importPlanSelect");
       importPlanSelect.innerHTML = PLANS.map(
         (p) =>
-          `<option value="${p.id}">${p.title} (${p.devices} Device${p.devices > 1 ? "s" : ""} — GHS ${p.amount})</option>`
+          `<option value="${p.id}">${p.title} (${p.devices} Device${p.devices > 1 ? "s" : ""} — GHS ${p.amount})</option>`,
       ).join("");
 
       // 1. First-time loading screen
@@ -962,13 +1005,15 @@
             Buy Now
           </button>
         </article>
-      `
+      `,
       ).join("");
 
       // 3. Checkout Logic
       const checkoutModal = document.getElementById("checkoutModal");
       const closeCheckoutBtn = document.getElementById("closeCheckoutBtn");
-      const selectedPlanSummary = document.getElementById("selectedPlanSummary");
+      const selectedPlanSummary = document.getElementById(
+        "selectedPlanSummary",
+      );
       const form = document.getElementById("buyForm");
       const submitBtn = document.getElementById("submitBtn");
       const statusBox = document.getElementById("statusBox");
@@ -1019,13 +1064,13 @@
             submitBtn.textContent = "Continue to Payment";
             showStatus(
               'Timed out waiting for voucher. If you paid, call <a href="tel:0554088124" style="color:#38bdf8;">0554088124</a> with your phone number.',
-              "error"
+              "error",
             );
             return;
           }
           try {
             const statusRes = await fetch(
-              `/api/status?reference=${encodeURIComponent(reference)}`
+              `/api/status?reference=${encodeURIComponent(reference)}`,
             );
             const statusData = await statusRes.json();
 
@@ -1037,7 +1082,7 @@
                 `Payment confirmed, <strong>${statusData.name}</strong>!<br/>Your D.C WIFI code is:
                  <span class="voucher-code">${statusData.voucherCode}</span>
                  <button type="button" id="copyBtn" class="copy-btn" onclick="copyCode('${statusData.voucherCode}')">Copy Code</button>`,
-                "success"
+                "success",
               );
             }
           } catch (_) {
@@ -1089,7 +1134,7 @@
             callback: function () {
               showStatus(
                 "Payment received! Fetching your D.C WIFI code...",
-                "info"
+                "info",
               );
               submitBtn.textContent = "Fetching voucher...";
               pollForVoucher(data.reference);
@@ -1099,7 +1144,7 @@
               submitBtn.textContent = "Continue to Payment";
               showStatus(
                 "Payment window closed. You can try again anytime.",
-                "error"
+                "error",
               );
             },
           });
@@ -1173,7 +1218,9 @@
           try {
             data = JSON.parse(text);
           } catch {
-            throw new Error(`Admin login route not ready yet (status ${res.status}).`);
+            throw new Error(
+              `Admin login route not ready yet (status ${res.status}).`,
+            );
           }
           if (!res.ok) throw new Error(data.error || "Invalid password.");
           adminToken = data.token || password;
@@ -1221,7 +1268,9 @@
         try {
           data = JSON.parse(text);
         } catch {
-          throw new Error(`Endpoint ${url} did not return JSON (status ${res.status}).`);
+          throw new Error(
+            `Endpoint ${url} did not return JSON (status ${res.status}).`,
+          );
         }
         if (!res.ok) throw new Error(data.error || "Request failed");
         return data;
@@ -1242,7 +1291,7 @@
           const rows = (data.byPlan || [])
             .map(
               (r) =>
-                `<tr><td>${r.plan}</td><td>${r.devices} Device(s)</td><td>${r.available}</td></tr>`
+                `<tr><td>${r.plan}</td><td>${r.devices} Device(s)</td><td>${r.available}</td></tr>`,
             )
             .join("");
           out.innerHTML = rows
@@ -1272,7 +1321,8 @@
             const idx = result.indexOf(",");
             resolve(idx >= 0 ? result.slice(idx + 1) : result);
           };
-          reader.onerror = () => reject(new Error("Could not read spreadsheet file."));
+          reader.onerror = () =>
+            reject(new Error("Could not read spreadsheet file."));
           reader.readAsDataURL(file);
         });
       }
@@ -1281,7 +1331,10 @@
         if (!window.XLSX) return null;
         const wb = window.XLSX.read(arrayBuffer, { type: "array" });
         const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        const rows = window.XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          defval: "",
+        });
         const codes = new Set();
         for (const row of rows) {
           for (const cell of row) {
@@ -1323,7 +1376,8 @@
         const file = importFileInput.files?.[0];
 
         if (!file) {
-          importOutput.textContent = "Error: Please select an .xlsx, .xls, or .csv file first.";
+          importOutput.textContent =
+            "Error: Please select an .xlsx, .xls, or .csv file first.";
           return;
         }
 
@@ -1370,12 +1424,12 @@
           out.textContent = "Searching...";
           try {
             const data = await adminFetch(
-              `/api/admin/client?q=${encodeURIComponent(q)}`
+              `/api/admin/client?q=${encodeURIComponent(q)}`,
             );
             const rows = (data.results || [])
               .map(
                 (r) =>
-                  `<tr><td>${r.name || "-"}</td><td>${r.phone || "-"}</td><td>${r.status || "-"}</td><td>${r.voucherCode || "-"}</td></tr>`
+                  `<tr><td>${r.name || "-"}</td><td>${r.phone || "-"}</td><td>${r.status || "-"}</td><td>${r.voucherCode || "-"}</td></tr>`,
               )
               .join("");
             out.innerHTML = rows
