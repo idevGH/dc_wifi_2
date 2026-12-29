@@ -7,6 +7,20 @@ export default {
     const url = new URL(request.url);
     const context = { request, env, ctx };
 
+    // Temporary check — remove once fixed
+    if (url.pathname === "/api/debug-env") {
+      return new Response(
+        JSON.stringify({
+          keys: Object.keys(env || {}),
+          hasPaystack: Boolean(env?.PAYSTACK_SECRET_KEY),
+          hasMongoUri: Boolean(env?.MONGODB_URI),
+          hasMongoDb: Boolean(env?.MONGODB_DB),
+          hasSmsUser: Boolean(env?.GIANTSMS_USERNAME),
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      );
+    }
+
     if (url.pathname === "/api/pay") {
       if (request.method === "POST") return payPost(context);
       return new Response("Method Not Allowed", { status: 405 });
