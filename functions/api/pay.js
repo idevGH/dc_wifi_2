@@ -16,7 +16,7 @@ function jsonResponse(data, status = 200) {
 export async function onRequestPost({ request, env }) {
   let client;
   try {
-    const { name, phone, amount, planHours } = await request.json();
+    const { name, phone, amount, planHours, planId } = await request.json();
     if (!name || !phone || !amount || !planHours) {
       return jsonResponse({ error: "Missing required fields" }, 400);
     }
@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
 
     // 1. Check if an unused voucher exists for this plan before charging
     const available = await db.collection("vouchers").findOne({
-      planHours: Number(planHours),
+      planId: Number(planHours),
       sold: false,
     });
     if (!available) {
